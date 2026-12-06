@@ -37,14 +37,7 @@ class RecommendAdapter(
                 val position = bindingAdapterPosition
                 if (position != RecyclerView.NO_POSITION) onClick(items[position])
             }
-            binding.root.setOnFocusChangeListener { view, focused ->
-                view.animate()
-                    .scaleX(if (focused) 1.06f else 1f)
-                    .scaleY(if (focused) 1.06f else 1f)
-                    .setDuration(120)
-                    .start()
-                view.translationZ = if (focused) 10f else 0f
-            }
+            binding.root.installFocusTrail(1.06f)
         }
 
         fun bind(vod: VodDto) = with(binding) {

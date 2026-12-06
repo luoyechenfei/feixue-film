@@ -19,8 +19,11 @@ class QrPushServer(
     private val placeholder: String = "例如：两京十五日",
     private val actionText: String = "推送到电视",
     private val resultHint: String = "电视端已开始搜索，请查看电视画面。",
+    private val onLogin: ((String, String, String) -> Unit)? = null,
     private val onKeyword: (String) -> Unit,
 ) {
+    private val loginPath = "/login/" + java.util.UUID.randomUUID()
+    private val loginUsed = java.util.concurrent.atomic.AtomicBoolean()
     private var serverSocket: ServerSocket? = null
     private var thread: Thread? = null
 
@@ -42,7 +45,7 @@ class QrPushServer(
         }.getOrNull() ?: return false
         serverSocket = socket
         port = socket.localPort
-        accessUrl = "http://${localIpAddress()}:$port/"
+        accessUrl = "http://${localIpAddress()}:$port" + if (onLogin == null) "/" else loginPath
         thread = Thread({ loop(socket) }, "qr-push-server").apply {
             isDaemon = true
             start()
@@ -103,6 +106,7 @@ class QrPushServer(
         val keyword = params["kw"] ?: params["keyword"] ?: params["wd"]
 
         val html = when {
+            onLogin != null -> loginPage(path, method, parseParams(body))
             path == "/push" && !keyword.isNullOrBlank() -> {
                 onKeyword(keyword)
                 resultPage(keyword)
@@ -129,6 +133,7 @@ class QrPushServer(
             append("HTTP/1.1 200 OK\r\n")
             append("Content-Type: text/html; charset=utf-8\r\n")
             append("Content-Length: ${bytes.size}\r\n")
+            append("Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\n")
             append("Connection: close\r\n")
             append("\r\n")
         }
@@ -139,6 +144,35 @@ class QrPushServer(
                 flush()
             }
         }
+    }
+
+    private fun loginPage(path: String, method: String, params: Map<String, String>): String {
+        if (path != loginPath || loginUsed.get()) return "<meta charset=utf-8>二维码已失效"
+        if (method == "POST") {
+            val user = params["user"].orEmpty().trim()
+            val password = params["password"].orEmpty()
+            if (user.isNotEmpty() && password.isNotEmpty() && loginUsed.compareAndSet(false, true)) {
+                onLogin?.invoke(user, password, params["verify"].orEmpty().trim())
+                return "<meta charset=utf-8>已填入电视，请在电视上确认登录。"
+            }
+        }
+        return """
+            <!doctype html><html lang="zh-CN"><meta charset="utf-8">
+            <meta name="viewport" content="width=device-width,initial-scale=1">
+            <title>飞雪影视 · 扫码登录</title>
+            <style>
+            body{max-width:400px;margin:auto;padding:24px;background:#09111d;color:white;font:16px sans-serif}
+            label{display:block;margin-top:14px} input,button{display:block;width:100%;padding:12px;box-sizing:border-box;font-size:16px}
+            button{margin-top:20px}
+            </style>
+            <h1>填写源站账号</h1>
+            <form method="post" action="$loginPath" autocomplete="off">
+              <label>账号<input name="user" maxlength="128" required></label>
+              <label>密码<input name="password" type="password" maxlength="256" required></label>
+              <label>验证码（查看电视屏幕）<input name="verify" maxlength="32"></label>
+              <button type="submit">填入电视</button>
+            </form></html>
+        """.trimIndent()
     }
 
     private fun formPage(): String = """

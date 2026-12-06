@@ -1,241 +1,269 @@
-<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
-    android:orientation="vertical">
+    android:background="@drawable/bg_glass"
+    android:orientation="horizontal"
+    android:paddingStart="18dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="18dp"
+    android:paddingBottom="14dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="28dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="8dp">
+    <ScrollView
+        android:layout_width="140dp"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_nav_rail"
+        android:fillViewport="true"
+        android:scrollbars="none">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="10dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_logo" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="7dp"
+                    android:text="@string/app_name"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/homeButton"
+                style="@style/TvNavItem"
+                android:drawableStart="@drawable/ic_nav_home"
+                android:text="首页" />
+
+            <Button
+                android:id="@+id/searchButton"
+                style="@style/TvNavItem"
+                android:drawableStart="@drawable/ic_nav_search"
+                android:text="搜索" />
+
+            <Button
+                android:id="@+id/historyButton"
+                style="@style/TvNavItem"
+                android:drawableStart="@drawable/ic_nav_history"
+                android:text="历史" />
+
+            <Button
+                android:id="@+id/favoritesButton"
+                style="@style/TvNavItem"
+                android:drawableStart="@drawable/ic_nav_favorite"
+                android:text="收藏" />
+
+            <Button
+                android:id="@+id/accountButton"
+                style="@style/TvNavItem"
+                android:drawableStart="@drawable/ic_nav_account"
+                android:text="用户中心" />
+
+            <Button
+                android:id="@+id/settingsButton"
+                style="@style/TvNavItem"
+                android:drawableStart="@drawable/ic_nav_settings"
+                android:text="设置" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/categoryList"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/subCategoryList"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingStart="28dp"
+            android:paddingEnd="28dp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/filterBar"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="30dp"
+            android:paddingEnd="30dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:text="筛选"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/yearFilter"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_option"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="96dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="年份：全部"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/areaFilter"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_option"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="96dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="地区：全部"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/sortFilter"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_option"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="108dp"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="排序：最近更新"
+                android:textColor="@color/text_primary"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/recommendSection"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="飞雪影视"
+                android:layout_width="match_parent"
+                android:layout_height="26dp"
+                android:gravity="center_vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="推荐影片"
                 android:textColor="@color/text_primary"
-                android:textSize="25sp"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recommendList"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/home_recommend_height"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <TextView
+                android:id="@+id/sectionTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="最近更新"
+                android:textColor="@color/text_primary"
+                android:textSize="19sp"
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/pageText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.22"
-                android:text="FEIXUE TV"
-                android:textColor="@color/accent"
-                android:textSize="9sp" />
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/categoryList"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_marginStart="20dp"
-            android:layout_marginEnd="10dp"
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
             android:paddingStart="4dp"
-            android:paddingEnd="4dp" />
+            android:paddingEnd="4dp"
+            android:paddingBottom="14dp">
 
-        <Button
-            android:id="@+id/settingsButton"
-            android:layout_width="80dp"
-            android:layout_height="42dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_option"
-            android:stateListAnimator="@null"
-            android:text="设置"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/vodList"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:padding="4dp" />
 
-        <Button
-            android:id="@+id/searchButton"
-            android:layout_width="88dp"
-            android:layout_height="42dp"
-            android:background="@drawable/bg_button"
-            android:stateListAnimator="@null"
-            android:text="搜索"
-            android:textColor="@color/text_primary"
-            android:textSize="16sp" />
+            <ProgressBar
+                android:id="@+id/progressBar"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_gravity="center"
+                android:indeterminateTint="@color/accent"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/stateText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_option"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="220dp"
+                android:padding="18dp"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/subCategoryList"
-        android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:clipToPadding="false"
-        android:overScrollMode="never"
-        android:paddingStart="28dp"
-        android:paddingEnd="28dp"
-        android:visibility="gone" />
-
-    <LinearLayout
-        android:id="@+id/filterBar"
-        android:layout_width="match_parent"
-        android:layout_height="42dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="30dp"
-        android:paddingEnd="30dp"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="10dp"
-            android:text="筛选"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/yearFilter"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_option"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="96dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="年份：全部"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/areaFilter"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="10dp"
-            android:background="@drawable/bg_option"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="96dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="地区：全部"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/sortFilter"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:background="@drawable/bg_option"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="108dp"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:text="排序：最近更新"
-            android:textColor="@color/text_primary"
-            android:textSize="13sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/recommendSection"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="26dp"
-            android:gravity="center_vertical"
-            android:paddingStart="32dp"
-            android:paddingEnd="32dp"
-            android:text="推荐影片"
-            android:textColor="@color/text_primary"
-            android:textSize="17sp"
-            android:textStyle="bold" />
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recommendList"
-            android:layout_width="match_parent"
-            android:layout_height="214dp"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
-            android:paddingStart="26dp"
-            android:paddingEnd="20dp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="38dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="32dp"
-        android:paddingEnd="32dp">
-
-        <TextView
-            android:id="@+id/sectionTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="最近更新"
-            android:textColor="@color/text_primary"
-            android:textSize="19sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/pageText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="14dp">
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/vodList"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:padding="4dp" />
-
-        <ProgressBar
-            android:id="@+id/progressBar"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_gravity="center"
-            android:indeterminateTint="@color/accent"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/stateText"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:background="@drawable/bg_option"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="220dp"
-            android:padding="18dp"
-            android:textColor="@color/text_primary"
-            android:textSize="16sp"
-            android:visibility="gone" />
-    </FrameLayout>
 </LinearLayout>

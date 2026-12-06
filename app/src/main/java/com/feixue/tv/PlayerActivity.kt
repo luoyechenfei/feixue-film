@@ -27,6 +27,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import com.feixue.tv.databinding.ActivityPlayerBinding
 import com.feixue.tv.player.Episode
 import com.feixue.tv.player.PlaySource
+import com.feixue.tv.player.PlaybackAccess
 import com.feixue.tv.settings.AppSettings
 
 class PlayerActivity : ComponentActivity() {
@@ -45,6 +46,7 @@ class PlayerActivity : ComponentActivity() {
     private var currentIndex = 0
     private var controlsVisible = false
     private var outroHandled = false
+    private var scrubbing = false
 
     private var historyVodId = 0
     private var historySourceId = ""
@@ -62,8 +64,8 @@ class PlayerActivity : ComponentActivity() {
 
     private val tick = object : Runnable {
         override fun run() {
-            updateProgress()
-            applyIntroOutro()
+            if (controlsVisible && !scrubbing) updateProgress()
+            if (!scrubbing && isPlaying()) applyIntroOutro()
             handler.postDelayed(this, 1000L)
         }
     }
@@ -81,6 +83,7 @@ class PlayerActivity : ComponentActivity() {
             currentIndex = player?.currentMediaItemIndex ?: currentIndex
             outroHandled = false
             updateEpisode(currentIndex)
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) saveHistory()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
@@ -111,6 +114,10 @@ class PlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!PlaybackAccess.requireAuthorization(this)) {
+            finish()
+            return
+        }
         binding = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -279,15 +286,19 @@ class PlayerActivity : ComponentActivity() {
                 if (total > 0) {
                     val target = total * progress / 1000
                     binding.positionText.text = formatTime(target)
-                    seekTo(target)
+                    if (!scrubbing) seekTo(target)
                 }
             }
 
             override fun onStartTrackingTouch(seekBar: SeekBar) {
+                scrubbing = true
                 handler.removeCallbacks(hideControlsAction)
             }
 
             override fun onStopTrackingTouch(seekBar: SeekBar) {
+                scrubbing = false
+                val total = duration()
+                if (total > 0) seekTo(total * seekBar.progress / 1000)
                 scheduleHideControls()
             }
         })
@@ -325,6 +336,7 @@ class PlayerActivity : ComponentActivity() {
         controlsVisible = true
         binding.controlBar.visibility = View.VISIBLE
         binding.infoBar.visibility = View.VISIBLE
+        if (!scrubbing) updateProgress()
         binding.playPauseButton.requestFocus()
         scheduleHideControls()
     }
@@ -375,9 +387,9 @@ class PlayerActivity : ComponentActivity() {
 
     private fun startPlayback(resumeMs: Long) {
         releasePlayers()
+        outroHandled = false
         binding.errorPanel.visibility = View.GONE
         binding.retryButton.visibility = View.VISIBLE
-        handler.removeCallbacks(tick)
 
         when (engine) {
             AppSettings.ENGINE_IJK -> startIjk(resumeMs)
@@ -388,7 +400,6 @@ class PlayerActivity : ComponentActivity() {
             else -> startExo(resumeMs)
         }
         refreshLabels()
-        handler.post(tick)
     }
 
     private fun startExo(resumeMs: Long) {
@@ -403,9 +414,8 @@ class PlayerActivity : ComponentActivity() {
         val exoPlayer = ExoPlayer.Builder(this, factory)
             .setLoadControl(
                 androidx.media3.exoplayer.DefaultLoadControl.Builder()
-                    // 起播阈值调小、缓冲上限调大：更快出画面，网络抖动时也不易卡顿
-                    .setBufferDurationsMs(20_000, 60_000, 800, 1_500)
-                    .setPrioritizeTimeOverSizeThresholds(true)
+                    // Keep startup responsive and wait for a larger buffer after a stall.
+                    .setBufferDurationsMs(20_000, 45_000, 800, 3_000)
                     .build(),
             )
             .build()
@@ -414,8 +424,12 @@ class PlayerActivity : ComponentActivity() {
         exoPlayer.addListener(playerListener)
         exoPlayer.setHandleAudioBecomingNoisy(true)
         exoPlayer.setPlaybackParameters(PlaybackParameters(speed))
-        exoPlayer.setMediaItems(episodes.map { MediaItem.fromUri(it.url) })
-        exoPlayer.seekTo(currentIndex, resumeMs.coerceAtLeast(0L))
+        val mediaSources = (application as FeixueApp).playbackMediaSources
+        exoPlayer.setMediaSources(
+            episodes.map { mediaSources.create(it.url) },
+            currentIndex,
+            resumeMs.coerceAtLeast(0L),
+        )
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
         binding.playerProgress.visibility = View.VISIBLE
@@ -614,8 +628,9 @@ class PlayerActivity : ComponentActivity() {
     private fun applyIntroOutro() {
         val position = currentPosition()
         val total = duration()
-        if (introSeconds > 0 && position in 1..(introSeconds * 1000L)) {
-            seekTo(introSeconds * 1000L)
+        val introEnd = introSeconds * 1000L
+        if (introEnd < total && position in 1 until introEnd) {
+            seekTo(introEnd)
             return
         }
         if (outroSeconds > 0 && total > 0 && position > total / 2 &&
@@ -705,7 +720,7 @@ class PlayerActivity : ComponentActivity() {
             if (binding.ijkView.isPlaying()) binding.ijkView.pause() else binding.ijkView.start()
         } else {
             val exoPlayer = player ?: return
-            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+            if (exoPlayer.playWhenReady) exoPlayer.pause() else exoPlayer.play()
         }
     }
 
@@ -728,15 +743,21 @@ class PlayerActivity : ComponentActivity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (::binding.isInitialized) handler.post(tick)
+    }
+
     override fun onStop() {
+        handler.removeCallbacks(tick)
+        if (::binding.isInitialized) pause()
         super.onStop()
-        pause()
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
         handler.removeCallbacks(hideControlsAction)
-        releasePlayers()
+        if (::binding.isInitialized) releasePlayers()
         super.onDestroy()
     }
 

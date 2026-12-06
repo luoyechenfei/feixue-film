@@ -14,7 +14,7 @@ class TextOptionAdapter(
     fun setItems(newItems: List<Pair<Int, String>>, selected: Int = RecyclerView.NO_POSITION) {
         items.clear()
         items.addAll(newItems)
-        selectedPosition = selected
+        selectedPosition = items.indexOfFirst { it.first == selected }
         notifyDataSetChanged()
     }
 
@@ -49,5 +49,9 @@ class TextOptionAdapter(
         }
     }
 
-    class OptionViewHolder(val textView: TextView) : RecyclerView.ViewHolder(textView)
+    class OptionViewHolder(val textView: TextView) : RecyclerView.ViewHolder(textView) {
+        init {
+            textView.installFocusTrail()
+        }
+    }
 }

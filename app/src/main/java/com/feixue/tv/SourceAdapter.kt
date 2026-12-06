@@ -38,13 +38,7 @@ class SourceAdapter(
                 val position = bindingAdapterPosition
                 if (position != RecyclerView.NO_POSITION) onClick(items[position])
             }
-            binding.root.setOnFocusChangeListener { view, focused ->
-                view.animate()
-                    .scaleX(if (focused) 1.01f else 1f)
-                    .scaleY(if (focused) 1.01f else 1f)
-                    .setDuration(100)
-                    .start()
-            }
+            binding.root.installFocusTrail(1.01f)
         }
 
         fun bind(source: VideoSource) = with(binding) {

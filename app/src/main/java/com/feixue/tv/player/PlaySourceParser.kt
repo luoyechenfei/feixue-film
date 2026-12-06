@@ -26,6 +26,7 @@ object PlaySourceParser {
                     ?.takeIf { it.isNotEmpty() }
                     ?: "播放源${sourceIndex + 1}",
                 episodes = episodes,
+                sourceNumber = sourceIndex + 1,
             )
         }
     }
@@ -53,6 +54,7 @@ object PlaySourceParser {
         return Episode(
             name = title.ifEmpty { "第${index + 1}集" },
             url = url,
+            episodeNumber = index + 1,
         )
     }
 

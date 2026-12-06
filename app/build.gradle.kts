@@ -14,8 +14,8 @@ android {
         applicationId = "com.feixue.tv"
         minSdk = 21
         targetSdk = 35
-        versionCode = 10007
-        versionName = "1.0.0.7"
+        versionCode = 10008
+        versionName = "1.0.0.8"
     }
 
     buildFeatures {

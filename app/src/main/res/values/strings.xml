@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">飞雪影视</string>
+    <string name="user_center">用户中心</string>
+    <string name="user_center_source">当前片源：%1$s</string>
+    <string name="user_center_account_unavailable">未登录 · 观看前需验证源站账号权限</string>
+    <string name="user_center_login">登录源站账号</string>
+    <string name="user_center_login_unavailable_message">电视端暂时无法验证源站账号。源站接通安全登录和观看授权后，即可用网站账号登录。</string>
 </resources>

@@ -59,6 +59,10 @@
             android:exported="false"
             android:screenOrientation="sensorLandscape" />
         <activity
+            android:name=".UserCenterActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
+        <activity
             android:name=".SourceActivity"
             android:exported="false"
             android:screenOrientation="sensorLandscape" />

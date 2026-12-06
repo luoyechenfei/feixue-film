@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background">
+    android:background="@drawable/bg_glass">
 
     <LinearLayout
         android:id="@+id/detailContent"
@@ -110,16 +110,6 @@
                             android:maxLines="1"
                             android:textColor="@color/text_primary"
                             android:textSize="13sp" />
-
-                        <TextView
-                            android:id="@+id/playUrlText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="12sp" />
 
                         <TextView
                             android:id="@+id/descriptionText"

@@ -72,13 +72,14 @@ class MainActivity : ComponentActivity() {
 
         vodAdapter = VodAdapter { vod -> DetailActivity.start(this, vod.vodId) }
         binding.vodList.apply {
-            layoutManager = GridLayoutManager(this@MainActivity, 6)
+            val columns = ((resources.configuration.screenWidthDp - 190) / 128).coerceIn(3, 8)
+            layoutManager = GridLayoutManager(this@MainActivity, columns)
             adapter = vodAdapter
             addOnScrollListener(object : RecyclerView.OnScrollListener() {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     if (dy <= 0 || loading || endReached) return
                     val grid = recyclerView.layoutManager as GridLayoutManager
-                    if (grid.findLastVisibleItemPosition() >= vodAdapter.itemCount - 6) {
+                    if (grid.findLastVisibleItemPosition() >= vodAdapter.itemCount - grid.spanCount) {
                         loadPage(false)
                     }
                 }
@@ -99,16 +100,7 @@ class MainActivity : ComponentActivity() {
 
         categoryAdapter = TextOptionAdapter { id, title ->
             when (id) {
-                -2 -> startActivity(Intent(this, HistoryActivity::class.java))
-                -3 -> startActivity(Intent(this, FavoritesActivity::class.java))
-                0 -> {
-                    currentParentId = 0
-                    currentType = 0
-                    currentTitle = "最近更新"
-                    binding.subCategoryList.visibility = View.GONE
-                    updateSectionVisibility()
-                    loadPage(true)
-                }
+                0 -> selectHome()
                 else -> {
                     if (parentSections.any { it.first == id }) {
                         currentParentId = id
@@ -149,6 +141,16 @@ class MainActivity : ComponentActivity() {
         binding.settingsButton.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
+        binding.homeButton.isSelected = true
+        binding.homeButton.setOnClickListener { selectHome() }
+        binding.historyButton.setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
+        binding.favoritesButton.setOnClickListener { startActivity(Intent(this, FavoritesActivity::class.java)) }
+        binding.accountButton.setOnClickListener { startActivity(Intent(this, UserCenterActivity::class.java)) }
+        listOf(
+            binding.homeButton, binding.searchButton, binding.historyButton,
+            binding.favoritesButton, binding.accountButton, binding.settingsButton,
+            binding.yearFilter, binding.areaFilter, binding.sortFilter,
+        ).forEach { it.installFocusTrail() }
         binding.stateText.setOnClickListener { loadPage(true) }
 
         binding.yearFilter.setOnClickListener {
@@ -167,6 +169,7 @@ class MainActivity : ComponentActivity() {
             loadPage(true)
         }
         updateFilterLabels()
+        updateSectionVisibility()
 
         lastSourceId = SourceManager.activeId()
         lastSourceUrl = SourceManager.active().url
@@ -286,7 +289,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun homeMenuItems(): List<Pair<Int, String>> =
-        listOf(0 to "首页", -2 to "历史", -3 to "收藏") + parentSections
+        listOf(0 to "推荐") + parentSections
+
+    private fun selectHome() {
+        currentParentId = 0
+        currentType = 0
+        currentTitle = "最近更新"
+        categoryAdapter.setSelectedById(0)
+        binding.subCategoryList.visibility = View.GONE
+        updateSectionVisibility()
+        loadPage(true)
+    }
 
     private fun parentTitle(parentId: Int): String =
         parentSections.firstOrNull { it.first == parentId }?.second.orEmpty()

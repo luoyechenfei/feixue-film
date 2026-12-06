@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#09111D</color>
-    <color name="surface">#142233</color>
-    <color name="surface_focused">#20384B</color>
-    <color name="accent">#7CE8F2</color>
-    <color name="accent_dark">#174E5B</color>
-    <color name="text_primary">#F4F8FC</color>
-    <color name="text_secondary">#9AAFC2</color>
+    <color name="background">#0D1425</color>
+    <color name="surface">#19243B</color>
+    <color name="surface_focused">#29435E</color>
+    <color name="accent">#A7E5FF</color>
+    <color name="accent_dark">#25445F</color>
+    <color name="text_primary">#F5F7FF</color>
+    <color name="text_secondary">#B1BED5</color>
 </resources>

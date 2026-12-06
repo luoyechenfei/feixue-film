@@ -4,10 +4,13 @@ import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.feixue.tv.data.source.SourceManager
+import com.feixue.tv.player.PlaybackMediaSources
 import com.feixue.tv.settings.AppSettings
 import okhttp3.OkHttpClient
 
 class FeixueApp : Application(), ImageLoaderFactory {
+    internal val playbackMediaSources by lazy { PlaybackMediaSources(this) }
+
     override fun onCreate() {
         super.onCreate()
         AppSettings.init(this)

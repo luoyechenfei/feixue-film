@@ -4,7 +4,6 @@ import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -16,16 +15,15 @@ import androidx.recyclerview.widget.GridLayoutManager
 import coil.load
 import com.feixue.tv.data.local.FavoriteStore
 import com.feixue.tv.data.model.VodDto
-import com.feixue.tv.data.remote.ApiClient
 import com.feixue.tv.data.repository.VodRepository
 import com.feixue.tv.data.source.SourceManager
 import com.feixue.tv.databinding.ActivityDetailBinding
 import com.feixue.tv.player.PlaySource
 import com.feixue.tv.player.PlaySourceParser
-import com.feixue.tv.settings.AppSettings
+import com.feixue.tv.player.PlaybackAccess
+import com.feixue.tv.player.SourceAccount
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import okhttp3.Request
-import java.util.concurrent.TimeUnit
 
 class DetailActivity : ComponentActivity() {
     private lateinit var binding: ActivityDetailBinding
@@ -34,17 +32,12 @@ class DetailActivity : ComponentActivity() {
     }
     private lateinit var episodeAdapter: TextOptionAdapter
 
-    private val speedClient = ApiClient.okHttpClient.newBuilder()
-        .connectTimeout(3, TimeUnit.SECONDS)
-        .readTimeout(4, TimeUnit.SECONDS)
-        .build()
-
     private var sources: List<PlaySource> = emptyList()
     private var currentVod: VodDto? = null
     private var selectedSourceIndex = 0
     private var selectedEpisodeIndex = 0
-    private var userPickedSource = false
-    private var detailLoaded = false
+    private var playRequest: Job? = null
+    private var resumeSelectionAfterLogin = false
     private var reversed = false
 
     private val vodId: Int get() = intent.getIntExtra(EXTRA_VOD_ID, 0)
@@ -100,6 +93,14 @@ class DetailActivity : ComponentActivity() {
         loadDetail()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (resumeSelectionAfterLogin) {
+            resumeSelectionAfterLogin = false
+            if (PlaybackAccess.isAuthorized) playSelected()
+        }
+    }
+
     private fun loadDetail() {
         binding.detailProgress.visibility = View.VISIBLE
         binding.detailState.visibility = View.GONE
@@ -108,7 +109,24 @@ class DetailActivity : ComponentActivity() {
         lifecycleScope.launch {
             try {
                 val vod = repository.detail(vodId) ?: throw IllegalStateException("未找到影片详情")
-                if (!isFinishing) renderDetail(vod)
+                val source = SourceManager.byId(sourceId) ?: SourceManager.active()
+                val lines = if (source.builtin) {
+                    try {
+                        SourceAccount.catalog(vodId)
+                    } catch (error: kotlinx.coroutines.CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                } else {
+                    emptyList()
+                }
+                val visibleLines = lines.ifEmpty {
+                    PlaySourceParser.parse(vod).map { line ->
+                        line.copy(episodes = line.episodes.map { it.copy(url = "") })
+                    }
+                }
+                if (!isFinishing) renderDetail(vod, visibleLines)
             } catch (error: Exception) {
                 if (!isFinishing) {
                     binding.detailState.text = "详情加载失败，点击重试"
@@ -120,8 +138,7 @@ class DetailActivity : ComponentActivity() {
         }
     }
 
-    private fun renderDetail(vod: VodDto) {
-        detailLoaded = true
+    private fun renderDetail(vod: VodDto, lines: List<PlaySource>) {
         currentVod = vod
         binding.detailContent.visibility = View.VISIBLE
         binding.detailTitle.text = vod.vodName?.takeIf { it.isNotBlank() } ?: "未命名影片"
@@ -145,26 +162,25 @@ class DetailActivity : ComponentActivity() {
         }
         updateFavoriteButton()
 
-        sources = PlaySourceParser.parse(vod)
+        sources = lines
         if (sources.isEmpty()) {
-            binding.episodeTitle.text = "当前源无可用线路，可尝试其他数据源"
+            binding.episodeTitle.text = "片源暂未提供线路或剧集"
             renderSourceTabs()
             episodeAdapter.setItems(emptyList())
             return
         }
 
-        selectedSourceIndex = sources.indexOf(PlaySourceParser.selectPreferred(sources)).coerceAtLeast(0)
-        userPickedSource = false
+        selectedSourceIndex = 0
+        renderSourceTabs()
         selectSource(selectedSourceIndex)
-        measureBestSource()
     }
 
-    private fun renderSourceTabs(bestIndex: Int = -1) {
+    private fun renderSourceTabs() {
         binding.sourceTabs.removeAllViews()
         sources.forEachIndexed { index, source ->
             val selected = index == selectedSourceIndex
             val tab = TextView(this).apply {
-                text = if (index == bestIndex) "${source.name}·最优" else source.name
+                text = source.name
                 textSize = 14f
                 setPadding(dp(14), dp(7), dp(14), dp(7))
                 background = ContextCompat.getDrawable(this@DetailActivity, R.drawable.bg_source_tab)
@@ -172,17 +188,9 @@ class DetailActivity : ComponentActivity() {
                 isFocusable = true
                 isClickable = true
                 isSelected = selected
-                setOnFocusChangeListener { view, hasFocus ->
-                    view.animate().scaleX(if (hasFocus) 1.06f else 1f)
-                        .scaleY(if (hasFocus) 1.06f else 1f)
-                        .setDuration(120)
-                        .start()
-                }
+                installFocusTrail(1.04f)
                 setOnClickListener {
-                    userPickedSource = true
                     selectSource(index)
-                    // 标签会被重建，切换后把焦点放回当前线路，避免焦点跳回顶部
-                    binding.sourceTabs.post { binding.sourceTabs.getChildAt(index)?.requestFocus() }
                 }
             }
             val params = LinearLayout.LayoutParams(
@@ -197,8 +205,11 @@ class DetailActivity : ComponentActivity() {
         val source = sources.getOrNull(index) ?: return
         selectedSourceIndex = index
         selectedEpisodeIndex = selectedEpisodeIndex.coerceIn(0, source.episodes.lastIndex)
-        renderSourceTabs()
-        binding.playUrlText.text = "播放地址：${source.episodes.getOrNull(selectedEpisodeIndex)?.url.orEmpty()}"
+        sources.forEachIndexed { tabIndex, tabSource ->
+            val tab = binding.sourceTabs.getChildAt(tabIndex) as TextView
+            tab.isSelected = tabIndex == index
+            tab.text = tabSource.name
+        }
         binding.episodeTitle.text = "选集（${source.name} · ${source.episodes.size} 集）"
         refreshEpisodes()
     }
@@ -217,61 +228,40 @@ class DetailActivity : ComponentActivity() {
         }
     }
 
-    private fun measureBestSource() {
-        if (!AppSettings.autoBestSource || sources.size < 2) return
-        val candidates = sources.mapIndexedNotNull { index, source ->
-            source.episodes.firstOrNull()?.url?.let { index to it }
-        }
-        if (candidates.size < 2) return
-
-        lifecycleScope.launch {
-            // 所有线路并行测速，谁最先响应成功就用谁，不再等待最慢的一条
-            val channel = kotlinx.coroutines.channels.Channel<Int>(kotlinx.coroutines.channels.Channel.UNLIMITED)
-            val jobs = candidates.map { (index, url) ->
-                launch {
-                    val ok = runCatching {
-                        speedClient.newCall(
-                            Request.Builder().url(url).header("Range", "bytes=0-2047").build(),
-                        ).execute().use { it.isSuccessful }
-                    }.getOrDefault(false)
-                    if (ok) channel.send(index)
-                }
-            }
-            val best = kotlinx.coroutines.withTimeoutOrNull(BEST_SOURCE_TIMEOUT_MS) {
-                channel.receive()
-            }
-            jobs.forEach { it.cancel() }
-            channel.close()
-
-            if (best != null && !userPickedSource && detailLoaded && !isFinishing) {
-                selectSource(best)
-                renderSourceTabs(best)
-                Toast.makeText(
-                    this@DetailActivity,
-                    "已选择最优线路：${sources[best].name}",
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
-        }
-    }
-
     private fun playSelected() {
+        if (playRequest?.isActive == true) return
         val source = sources.getOrNull(selectedSourceIndex) ?: return
-        if (source.episodes.isEmpty()) {
-            Toast.makeText(this, "当前播放源没有可播放剧集", Toast.LENGTH_SHORT).show()
+        val episode = source.episodes.getOrNull(selectedEpisodeIndex) ?: return
+        if (!PlaybackAccess.isAuthorized) {
+            resumeSelectionAfterLogin = true
+            PlaybackAccess.requireAuthorization(this)
             return
         }
-        startActivity(
-            PlayerActivity.createIntent(
-                this,
-                currentVod?.vodName.orEmpty(),
-                source,
-                selectedEpisodeIndex.coerceIn(0, source.episodes.lastIndex),
-                vodId = vodId,
-                sourceId = sourceId,
-                pic = currentVod?.vodPic.orEmpty(),
-            ),
-        )
+        if (!(SourceManager.byId(sourceId) ?: SourceManager.active()).builtin) {
+            Toast.makeText(this, "此片源尚未接入网站播放鉴权", Toast.LENGTH_LONG).show()
+            return
+        }
+        playRequest = lifecycleScope.launch {
+            try {
+                val url = SourceAccount.authorize(vodId, source.sourceNumber, episode.episodeNumber)
+                val authorized = source.copy(episodes = listOf(episode.copy(url = url)))
+                startActivity(
+                    PlayerActivity.createIntent(
+                        this@DetailActivity, currentVod?.vodName.orEmpty(), authorized, 0,
+                        vodId = vodId, sourceId = sourceId, pic = currentVod?.vodPic.orEmpty(),
+                    ),
+                )
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (!PlaybackAccess.isAuthorized) {
+                    resumeSelectionAfterLogin = true
+                    PlaybackAccess.requireAuthorization(this@DetailActivity)
+                } else {
+                    Toast.makeText(this@DetailActivity, error.message ?: "源站授权失败", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     private fun plainDescription(vod: VodDto): String {
@@ -286,7 +276,6 @@ class DetailActivity : ComponentActivity() {
     companion object {
         private const val EXTRA_VOD_ID = "vod_id"
         private const val EXTRA_SOURCE_ID = "source_id"
-        private const val BEST_SOURCE_TIMEOUT_MS = 2_500L
 
         fun start(context: Context, vodId: Int, sourceId: String = "") {
             context.startActivity(

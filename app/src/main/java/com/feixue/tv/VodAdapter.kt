@@ -52,14 +52,7 @@ class VodAdapter(
                     false
                 }
             }
-            binding.root.setOnFocusChangeListener { view, focused ->
-                view.animate()
-                    .scaleX(if (focused) 1.045f else 1f)
-                    .scaleY(if (focused) 1.045f else 1f)
-                    .setDuration(120)
-                    .start()
-                view.translationZ = if (focused) 8f else 0f
-            }
+            binding.root.installFocusTrail(1.045f)
         }
 
         fun bind(vod: VodDto) = with(binding) {
